@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>OCR Process Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --bg-alt: #ffffff;
+      --card: #ffffff;
+      --card-alt: #f9fbfe;
+      --accent: #2596be;
+      --accent-soft: rgba(37, 150, 190, 0.12);
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --success: #16a34a;
+      --success-soft: rgba(22, 163, 74, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #d9edf5 0, #f3f6fb 40%, #ffffff 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .logo-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-kafkas {
+      height: 40px;
+      display: block;
+      object-fit: contain;
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .profile-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .profile-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.12s ease-out;
+      font-size: 18px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .profile-icon:hover {
+      filter: brightness(1.05);
+      box-shadow: 0 2px 6px rgba(37,150,190,0.25);
+    }
+
+    .main-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      background: var(--bg);
+    }
+
+    .content-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .page-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    button {
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 10px 20px;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.12s ease-out;
+      font-weight: 500;
+      user-select: none;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.05);
+      box-shadow: 0 1px 4px rgba(37,150,190,0.35);
+    }
+
+    .btn-outline {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--card-alt);
+    }
+
+    .btn-danger {
+      border: 1px solid var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      filter: brightness(1.02);
+      box-shadow: 0 1px 4px rgba(220, 38, 38, 0.18);
+    }
+
+    .btn-small {
+      padding: 7px 12px;
+      font-size: 12px;
+      gap: 6px;
+    }
+
+    .processes-section {
+      margin-top: 32px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+
+    .processes-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .process-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+      cursor: pointer;
+      transition: all 0.12s ease-out;
+      position: relative;
+    }
+
+    .process-card:hover {
+      border-color: var(--accent-soft);
+      background: #f4fbff;
+      box-shadow: 0 2px 6px rgba(15,23,42,0.08);
+    }
+
+    .process-card.editing {
+      cursor: default;
+      border: 2px solid var(--accent);
+      background: #f9fbfe;
+    }
+
+    .process-card.editing:hover {
+      border-color: var(--accent);
+      background: #f9fbfe;
+    }
+
+    .process-card.is-disabled {
+      opacity: 0.78;
+      background: #fbfdff;
+    }
+
+    .process-card.is-disabled:hover {
+      background: #fbfdff;
+      border-color: var(--border);
+      box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+    }
+
+    .process-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+
+    .process-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .process-meta {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .process-actions {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .process-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      background: #ffffff;
+    }
+
+    .badge-accent {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .badge-success {
+      border-color: var(--success);
+      color: var(--success);
+      background: var(--success-soft);
+    }
+
+    .badge-danger {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+
+    .empty-state-text {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .editable-name-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      margin-bottom: 12px;
+    }
+
+    .editable-name-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #ffffff;
+      box-shadow: 0 0 0 1px rgba(37,150,190,0.25);
+    }
+
+    .editable-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .editable-form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .editable-form-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .editable-form-select,
+    .editable-form-input {
+      width: 100%;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      font-size: 12px;
+      background: #ffffff;
+      color: var(--text);
+      outline: none;
+    }
+
+    .editable-form-select { cursor: pointer; }
+
+    .editable-form-select:focus,
+    .editable-form-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(37,150,190,0.25);
+    }
+
+    .editable-card-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 9999;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(520px, 100%);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 18px 60px rgba(15,23,42,0.30);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-weight: 650;
+      font-size: 14px;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .modal-footer {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 768px) {
+      .editable-form-grid { grid-template-columns: 1fr; }
+      .content-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+      }
+      .process-header { flex-direction: column; gap: 12px; }
+      .process-actions { justify-content: flex-start; }
+    }
+  </style>
+
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+<div class="app-container">
+  <!-- Top Header -->
+  <div class="top-header">
+    <div class="logo-section">
+      <img
+        src="https://media.licdn.com/dms/image/v2/D4D0BAQHIRezGYNj1Dw/company-logo_200_200/B4DZa.YPulHAAI-/0/1746950749540/neuralpathai_logo?e=2147483647&v=beta&t=1wZZLcZ2WfYAia3U1MdDAg4hAzre2WKmJSmNxlDOWeI"
+        alt="NeuralPath"
+        class="logo-kafkas"
+      />
+      <div class="header-title">OCR Process Dashboard</div>
+    </div>
+    <div class="profile-section">
+      <a href="profile.html" class="profile-icon" title="User Profile">👤</a>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <div class="content-header">
+      <div class="page-title">My Processes</div>
+      <button type="button" class="btn-primary" id="btnCreateProcess">
+        ➕ Create New Process
+      </button>
+    </div>
+
+    <!-- Processes List -->
+    <div class="processes-section">
+      <div class="section-title">Active Processes</div>
+      <div class="processes-list" id="processesList">
+        <div class="empty-state">
+          <div class="empty-state-icon">⏳</div>
+          <div class="empty-state-text">Loading…</div>
+          <div style="font-size: 12px; color: var(--muted);">
+            Fetching processes from Supabase
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-backdrop" id="confirmBackdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-header">
+      <div class="modal-title" id="confirmTitle">Delete process?</div>
+      <button type="button" class="modal-close" id="btnConfirmClose" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="confirmBody">
+      Are you sure you want to delete this process? This action cannot be undone.
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-outline" id="btnConfirmNo">No</button>
+      <button type="button" class="btn-danger" id="btnConfirmYes">Yes, delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================
+  // ✅ Supabase config (YOURS)
+  // =========================
+  const SUPABASE_URL = "https://adrzfusmchqtsraptlwn.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_pWL2L6SHHnfN8FSQ_pe1LQ_dxhFEaT5";
+  const supabase = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY,
+    {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storageKey: "np-ocr-auth"
+      }
+    }
+  );
+
+  
+  // --- Auth helpers (shared across pages) ---
+  async function refreshSession() {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) console.warn("[auth] getSession error:", error);
+    currentUser = data?.session?.user || null;
+    return currentUser;
+  }
+// =========================
+  // State
+  // =========================
+  let processes = [];
+  let pendingDeleteId = null;
+  let editingId = null;
+  let currentUser = null;
+
+  // =========================
+  // Helpers
+  // =========================
+  function $(id) { return document.getElementById(id); }
+
+  function escapeHtml(text) {
+    const div = document.createElement("div");
+    div.textContent = text ?? "";
+    return div.innerHTML;
+  }
+
+  function fmtDate(iso) {
+    try { return iso ? new Date(iso).toLocaleDateString() : "Unknown"; }
+    catch { return "Unknown"; }
+  }
+
+  function renderEmptyState(message = "No processes created yet", sub = 'Click "Create New Process" to get started') {
+    const container = $("processesList");
+    if (!container) return;
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📄</div>
+        <div class="empty-state-text">${escapeHtml(message)}</div>
+        <div style="font-size: 12px; color: var(--muted);">
+          ${escapeHtml(sub)}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAuthRequiredState() {
+    const container = $("processesList");
+    if (!container) return;
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">🔒</div>
+        <div class="empty-state-text">You're not signed in</div>
+        <div style="font-size: 12px; color: var(--muted); margin-bottom: 14px;">
+          Please sign in from your profile page to create and view processes.
+        </div>
+        <a href="profile.html" class="btn-primary" style="text-decoration:none; justify-content:center; display:inline-flex;">
+          Go to Profile → Sign in
+        </a>
+      </div>
+    `;
+  }
+
+  // =========================
+  // ✅ Values aligned to the SQL schema I suggested
+  // input_source: onedrive | googledrive | gmail | outlook | upload
+  // document_type: sales_order | invoice | price_list | delivery_note | other
+  // output_type: excel | json | csv | other
+  // enabled: boolean
+  // deleted_at: soft delete
+  // =========================
+  function getInputSourceLabel(value) {
+    const labels = {
+      googledrive: "Google Drive",
+      onedrive: "OneDrive",
+      gmail: "Gmail",
+      outlook: "Outlook",
+      upload: "Upload"
+    };
+    return labels[value] || value || "—";
+  }
+
+  function getDocumentTypeLabel(value) {
+    const labels = {
+      invoice: "Invoice",
+      sales_order: "Sales Order",
+      price_list: "Price List",
+      delivery_note: "Delivery Note",
+      other: "Other"
+    };
+    return labels[value] || value || "—";
+  }
+
+  function getOutputTypeLabel(value) {
+    const labels = {
+      excel: "Excel",
+      json: "JSON",
+      csv: "CSV",
+      other: "Other"
+    };
+    return labels[value] || value || "—";
+  }
+
+  function requiresCredentials(inputSource) {
+    return ["gmail","outlook","googledrive","onedrive"].includes(inputSource);
+  }
+
+  function requiresFolder(inputSource) {
+    return ["googledrive","onedrive"].includes(inputSource);
+  }
+
+  function applyConditionalFields(card) {
+    if (!card) return;
+    const inputSourceEl = card.querySelector('[data-field="inputSource"]');
+    if (!inputSourceEl) return;
+
+    const source = inputSourceEl.value || "";
+    const credsWrap = card.querySelector('[data-extra="creds"]');
+    const folderWrap = card.querySelector('[data-extra="folder"]');
+
+    if (credsWrap) credsWrap.classList.toggle("hidden", !requiresCredentials(source));
+    if (folderWrap) folderWrap.classList.toggle("hidden", !requiresFolder(source));
+  }
+
+  function readExtras(card) {
+    const usernameEl = card.querySelector('[data-field="authUsername"]');
+    const secretEl = card.querySelector('[data-field="authSecret"]');
+    const folderEl = card.querySelector('[data-field="folderName"]');
+
+    return {
+      credentials_user: (usernameEl?.value || "").trim(),
+      secret: (secretEl?.value || "").trim(),        // demo only
+      folder_name: (folderEl?.value || "").trim(),
+    };
+  }
+
+  function validateExtras(inputSource, extras) {
+    if (requiresCredentials(inputSource)) {
+      if (!extras.credentials_user || !extras.secret) {
+        alert("Please provide credentials for the selected input source.");
+        return false;
+      }
+    }
+    if (requiresFolder(inputSource)) {
+      if (!extras.folder_name) {
+        alert("Please provide the folder name for Google Drive / OneDrive.");
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function providerFromInputSource(inputSource) {
+    if (["onedrive","googledrive","gmail","outlook"].includes(inputSource)) return inputSource;
+    return null;
+  }
+
+  // =========================
+  // Auth + Load
+  // =========================
+  async function ensureSignedIn() {
+    // Fast path: session from local storage
+    await refreshSession();
+    if (currentUser) return true;
+
+    // Fallback: try network user fetch (helps right after auth redirects)
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (error) throw error;
+      currentUser = data?.user || null;
+    } catch (err) {
+      currentUser = null;
+    }
+
+    if (!currentUser) {
+      $("btnCreateProcess")?.setAttribute("disabled", "disabled");
+      renderAuthRequiredState();
+      return false;
+    }
+
+    $("btnCreateProcess")?.removeAttribute("disabled");
+    return true;
+  }
+
+  async function loadProcessesFromSupabase() {
+    const ok = await ensureSignedIn();
+    if (!ok) return;
+
+    const container = $("processesList");
+    if (container) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">⏳</div>
+          <div class="empty-state-text">Loading processes…</div>
+          <div style="font-size: 12px; color: var(--muted);">Reading from table: <b>public.processes</b></div>
+        </div>
+      `;
+    }
+
+    const { data, error } = await supabase
+      .from("processes")
+      .select("id, user_id, name, enabled, input_source, document_type, output_type, folder_name, credentials_user, connection_id, status, deleted_at, created_at, updated_at")
+      .eq("user_id", currentUser.id)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Supabase error loading processes:", error);
+      renderEmptyState("Error loading processes", "Check console for details.");
+      return;
+    }
+
+    processes = Array.isArray(data) ? data : [];
+    renderProcessesList();
+  }
+
+  // =========================
+  // Connections (demo storage)
+  // =========================
+  async function upsertConnectionForProcess(inputSource, credentialsUser, secret) {
+    const provider = providerFromInputSource(inputSource);
+    if (!provider) return null;
+
+    const { data: existing, error: existingErr } = await supabase
+      .from("connections")
+      .select("id")
+      .eq("provider", provider)
+      .eq("account_email", credentialsUser)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (existingErr) {
+      console.warn('connections lookup failed (demo only):', existingErr);
+      return null;
+    }
+
+    if (existing && existing.length) {
+      const connectionId = existing[0].id;
+      const { error: updErr } = await supabase
+        .from("connections")
+        .update({ access_token: secret, updated_at: new Date().toISOString() })
+        .eq("id", connectionId);
+      if (updErr) console.warn("Connection update failed:", updErr);
+      return connectionId;
+    }
+
+    const { data: inserted, error: insErr } = await supabase
+      .from("connections")
+      .insert([{ provider, account_email: credentialsUser, access_token: secret }])
+      .select("id")
+      .single();
+
+    if (insErr) {
+      console.error("Connection insert failed:", insErr);
+      return null;
+    }
+    return inserted?.id || null;
+  }
+
+  // =========================
+  // CRUD
+  // =========================
+  async function createProcess(payload) {
+    const { data, error } = await supabase
+      .from("processes")
+      .insert([payload])
+      .select("id, user_id, name, enabled, input_source, document_type, output_type, folder_name, credentials_user, connection_id, status, deleted_at, created_at, updated_at")
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function updateProcess(processId, updates) {
+    const { data, error } = await supabase
+      .from("processes")
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq("id", processId)
+      .eq("user_id", currentUser.id)
+      .select("id, user_id, name, enabled, input_source, document_type, output_type, folder_name, credentials_user, connection_id, status, deleted_at, created_at, updated_at")
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function softDeleteProcess(processId) {
+    const { error } = await supabase
+      .from("processes")
+      .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", processId)
+      .eq("user_id", currentUser.id);
+    if (error) throw error;
+  }
+
+  async function toggleEnabled(processId, currentEnabled) {
+    const { data, error } = await supabase
+      .from("processes")
+      .update({ enabled: !currentEnabled, updated_at: new Date().toISOString() })
+      .eq("id", processId)
+      .eq("user_id", currentUser.id)
+      .select("id, enabled")
+      .single();
+    if (error) throw error;
+    return data?.enabled;
+  }
+
+  // =========================
+  // UI actions
+  // =========================
+  function findProcessIndex(processId) {
+    return processes.findIndex(p => String(p.id) === String(processId));
+  }
+
+  function hasAnyEditingCardInDOM() {
+    return !!document.querySelector(".process-card.editing");
+  }
+
+  async function requestDeleteProcess(processId) {
+    const idx = findProcessIndex(processId);
+    if (idx < 0) return;
+
+    pendingDeleteId = processId;
+    const p = processes[idx];
+
+    const title = $("confirmTitle");
+    const body = $("confirmBody");
+    if (title) title.textContent = "Delete process?";
+    if (body) body.innerHTML = `
+      Are you sure you want to delete <b>${escapeHtml(p.name)}</b>?<br/>
+      This action cannot be undone.
+    `;
+
+    openConfirmModal();
+  }
+
+  async function deleteProcessConfirmed() {
+    if (!pendingDeleteId) return;
+
+    try {
+      await softDeleteProcess(pendingDeleteId);
+      processes = processes.filter(p => String(p.id) !== String(pendingDeleteId));
+      if (String(editingId) === String(pendingDeleteId)) editingId = null;
+      pendingDeleteId = null;
+
+      closeConfirmModal();
+      renderProcessesList();
+
+      if (processes.length === 0 && !hasAnyEditingCardInDOM()) renderEmptyState();
+    } catch (e) {
+      console.error("Delete failed:", e);
+      alert("Delete failed. Check console.");
+    }
+  }
+
+  function openConfirmModal() {
+    const backdrop = $("confirmBackdrop");
+    if (!backdrop) return;
+    backdrop.classList.add("open");
+    backdrop.setAttribute("aria-hidden", "false");
+    setTimeout(() => $("btnConfirmNo")?.focus(), 0);
+  }
+
+  function closeConfirmModal() {
+    const backdrop = $("confirmBackdrop");
+    if (!backdrop) return;
+    backdrop.classList.remove("open");
+    backdrop.setAttribute("aria-hidden", "true");
+  }
+
+  function startEdit(processId) {
+    const newEditorOpen = !!document.querySelector('.process-card.editing[data-edit-kind="new"]');
+    if (newEditorOpen && String(editingId) !== String(processId)) {
+      alert("Finish creating the new process (Save/Cancel) before editing another one.");
+      return;
+    }
+    editingId = processId;
+    renderProcessesList();
+
+    setTimeout(() => {
+      const input = document.querySelector('.process-card.editing .editable-name-input');
+      input?.focus();
+      input?.select();
+    }, 0);
+  }
+
+  function cancelEdit() {
+    editingId = null;
+    renderProcessesList();
+  }
+
+    async function saveEdit(processId, card) {
+    const idx = findProcessIndex(processId);
+    if (idx < 0) return;
+
+    const nameInput = card.querySelector(".editable-name-input");
+    const inputSourceEl = card.querySelector('[data-field="inputSource"]');
+    const documentTypeEl = card.querySelector('[data-field="documentType"]');
+    const outputTypeEl = card.querySelector('[data-field="outputType"]');
+    const enabledEl = card.querySelector('[data-field="enabled"]');
+    const saveBtn = card.querySelector(".btn-save-edit");
+
+    const name = (nameInput?.value || "").trim() || "Untitled Process";
+    const input_source = inputSourceEl?.value || "";
+    const document_type = documentTypeEl?.value || "";
+    const output_type = outputTypeEl?.value || "";
+    const enabled = (enabledEl?.value === "true");
+
+    if (!input_source || !document_type || !output_type) {
+      alert("Please select all required fields:\n- Input Source\n- Document Type\n- Output Type");
+      return;
+    }
+
+    const extras = readExtras(card);
+    if (!validateExtras(input_source, extras)) return;
+
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving..."; }
+
+    try {
+      let connection_id = null;
+
+      if (requiresCredentials(input_source)) {
+        try {
+          connection_id = await upsertConnectionForProcess(input_source, extras.credentials_user, extras.secret);
+        } catch (e) {
+          console.warn("Connection upsert failed (continuing without connection_id):", e);
+          connection_id = null;
+        }
+      }
+
+      const updated = await updateProcess(processId, {
+        name,
+        enabled,
+        input_source,
+        document_type,
+        output_type,
+        folder_name: extras.folder_name || null,
+        credentials_user: extras.credentials_user || null,
+        connection_id: connection_id || null,
+        status: "active"
+      });
+
+      processes[idx] = updated;
+      editingId = null;
+      renderProcessesList();
+    } catch (err) {
+      console.error("Save edit failed:", err);
+      alert((err && err.message) ? err.message : "Error saving changes. Check console for details.");
+    } finally {
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save Changes";
+      }
+    }
+  }
+
+  async function toggleProcessEnabled(processId) {
+    const idx = findProcessIndex(processId);
+    if (idx < 0) return;
+
+    try {
+      const newEnabled = await toggleEnabled(processId, !!processes[idx].enabled);
+      processes[idx].enabled = newEnabled;
+      renderProcessesList();
+    } catch (e) {
+      console.error("Toggle failed:", e);
+      alert("Failed to toggle. Check console.");
+    }
+  }
+
+  // =========================
+  // Rendering
+  // =========================
+  function renderProcessesList() {
+    const container = $("processesList");
+    if (!container) return;
+
+    const newEditor = container.querySelector('.process-card.editing[data-edit-kind="new"]');
+    if (newEditor) newEditor.remove();
+
+    container.innerHTML = "";
+    if (newEditor) container.appendChild(newEditor);
+
+    if (!processes.length) {
+      if (!newEditor) renderEmptyState();
+      return;
+    }
+
+    for (const process of processes) {
+      const isEnabled = !!process.enabled;
+
+      // EDIT MODE
+      if (editingId && String(process.id) === String(editingId)) {
+        const editCard = document.createElement("div");
+        editCard.className = "process-card editing";
+        editCard.setAttribute("data-edit-kind", "existing");
+        editCard.addEventListener("click", (e) => e.stopPropagation());
+
+        editCard.innerHTML = `
+          <div class="process-header">
+            <div>
+              <div class="process-name">Editing: ${escapeHtml(process.name)}</div>
+              <div class="process-meta">
+                <span>Created: ${escapeHtml(fmtDate(process.created_at))}</span>
+                <span>ID: ${escapeHtml(process.id)}</span>
+              </div>
+            </div>
+          </div>
+
+          <input type="text" class="editable-name-input" placeholder="Enter process name..." value="${escapeHtml(process.name)}" />
+
+          <div class="editable-form-grid">
+            <div class="editable-form-group">
+              <label class="editable-form-label">Enabled</label>
+              <select class="editable-form-select" data-field="enabled">
+                <option value="true" ${isEnabled ? "selected" : ""}>Enabled</option>
+                <option value="false" ${!isEnabled ? "selected" : ""}>Disabled</option>
+              </select>
+            </div>
+
+            <div class="editable-form-group">
+              <label class="editable-form-label">Input Source</label>
+              <select class="editable-form-select" data-field="inputSource">
+                <option value="">Select input source...</option>
+                <option value="googledrive" ${process.input_source === "googledrive" ? "selected" : ""}>Google Drive</option>
+                <option value="onedrive" ${process.input_source === "onedrive" ? "selected" : ""}>OneDrive</option>
+                <option value="gmail" ${process.input_source === "gmail" ? "selected" : ""}>Gmail</option>
+                <option value="outlook" ${process.input_source === "outlook" ? "selected" : ""}>Outlook</option>
+                <option value="upload" ${process.input_source === "upload" ? "selected" : ""}>Upload</option>
+              </select>
+            </div>
+
+            <div class="editable-form-group">
+              <label class="editable-form-label">Document Type</label>
+              <select class="editable-form-select" data-field="documentType">
+                <option value="">Select document type...</option>
+                <option value="invoice" ${process.document_type === "invoice" ? "selected" : ""}>Invoice</option>
+                <option value="sales_order" ${process.document_type === "sales_order" ? "selected" : ""}>Sales Order</option>
+                <option value="price_list" ${process.document_type === "price_list" ? "selected" : ""}>Price List</option>
+                <option value="delivery_note" ${process.document_type === "delivery_note" ? "selected" : ""}>Delivery Note</option>
+                <option value="other" ${process.document_type === "other" ? "selected" : ""}>Other</option>
+              </select>
+            </div>
+
+            <div class="editable-form-group">
+              <label class="editable-form-label">Output Type</label>
+              <select class="editable-form-select" data-field="outputType">
+                <option value="">Select output type...</option>
+                <option value="excel" ${process.output_type === "excel" ? "selected" : ""}>Excel</option>
+                <option value="json" ${process.output_type === "json" ? "selected" : ""}>JSON</option>
+                <option value="csv" ${process.output_type === "csv" ? "selected" : ""}>CSV</option>
+                <option value="other" ${process.output_type === "other" ? "selected" : ""}>Other</option>
+              </select>
+            </div>
+
+            <div class="editable-form-group" data-extra="creds">
+              <label class="editable-form-label">Credentials - Username / Email</label>
+              <input class="editable-form-input" type="text" data-field="authUsername" placeholder="e.g. user@company.com"
+                     value="${escapeHtml(process.credentials_user || "")}" />
+              <div style="font-size: 11px; color: var(--muted); line-height: 1.35;">
+                Demo only: stores your token in <b>connections.access_token</b>. For production use OAuth.
+              </div>
+              <label class="editable-form-label" style="margin-top: 8px;">Credentials - Password / Token</label>
+              <input class="editable-form-input" type="password" data-field="authSecret" placeholder="Password / Token" value="" />
+            </div>
+
+            <div class="editable-form-group" data-extra="folder">
+              <label class="editable-form-label">Folder Name</label>
+              <input class="editable-form-input" type="text" data-field="folderName" placeholder="e.g. Invoices 2026"
+                     value="${escapeHtml(process.folder_name || "")}" />
+            </div>
+          </div>
+
+          <div class="editable-card-actions">
+            <button type="button" class="btn-outline btn-cancel-edit">Cancel</button>
+            <button type="button" class="btn-outline btn-refresh-edit">Refresh</button>
+            <button type="button" class="btn-primary btn-save-edit">Save Changes</button>
+          </div>
+        `;
+
+        editCard.querySelector(".btn-cancel-edit")?.addEventListener("click", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          cancelEdit();
+        });
+
+        editCard.querySelector(".btn-refresh-edit")?.addEventListener("click", async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          // Reload process + connection from Supabase (discard unsaved changes)
+          await loadProcessesFromSupabase();
+          editingId = process.id;
+          renderProcessesList();
+        });
+
+        editCard.querySelector(".btn-save-edit")?.addEventListener("click", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          saveEdit(process.id, editCard);
+        });
+
+        editCard.querySelector('[data-field="inputSource"]')?.addEventListener("change", () => {
+          applyConditionalFields(editCard);
+        });
+
+        container.appendChild(editCard);
+        applyConditionalFields(editCard);
+        continue;
+      }
+
+      // NORMAL MODE
+      const card = document.createElement("div");
+      card.className = "process-card" + (isEnabled ? "" : " is-disabled");
+
+      card.addEventListener("click", () => {
+        window.location.href = `single_page.html?processId=${encodeURIComponent(process.id)}`;
+      });
+
+      const enableBadge = isEnabled
+        ? `<span class="badge badge-success">Enabled</span>`
+        : `<span class="badge badge-danger">Disabled</span>`;
+
+      const toggleLabel = isEnabled ? "Disable" : "Enable";
+      const toggleIcon = isEnabled ? "⏸️" : "▶️";
+
+      const folderBadge =
+        (requiresFolder(process.input_source) && (process.folder_name || "").trim())
+          ? `<span class="badge">Folder: ${escapeHtml(process.folder_name)}</span>`
+          : "";
+
+      card.innerHTML = `
+        <div class="process-header">
+          <div>
+            <div class="process-name">${escapeHtml(process.name)}</div>
+            <div class="process-meta">
+              <span>Created: ${escapeHtml(fmtDate(process.created_at))}</span>
+              <span>Status: ${escapeHtml(process.status || "active")}</span>
+            </div>
+          </div>
+
+          <div class="process-actions">
+            <button type="button" class="btn-outline btn-small" data-action="edit">✏️ Edit</button>
+            <button type="button" class="btn-outline btn-small" data-action="toggle">${toggleIcon} ${escapeHtml(toggleLabel)}</button>
+            <button type="button" class="btn-danger btn-small" data-action="delete">🗑️ Delete</button>
+          </div>
+        </div>
+
+        <div class="process-badges">
+          ${enableBadge}
+          <span class="badge badge-accent">${escapeHtml(getInputSourceLabel(process.input_source))}</span>
+          ${folderBadge}
+          <span class="badge">${escapeHtml(getDocumentTypeLabel(process.document_type))}</span>
+          <span class="badge">${escapeHtml(getOutputTypeLabel(process.output_type))}</span>
+        </div>
+      `;
+
+      card.querySelector('[data-action="edit"]')?.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        startEdit(process.id);
+      });
+
+      card.querySelector('[data-action="toggle"]')?.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (editingId) { alert("Finish editing first (Save/Cancel) before toggling another process."); return; }
+        toggleProcessEnabled(process.id);
+      });
+
+      card.querySelector('[data-action="delete"]')?.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (editingId) { alert("Finish editing first (Save/Cancel) before deleting another process."); return; }
+        requestDeleteProcess(process.id);
+      });
+
+      container.appendChild(card);
+    }
+
+    if (newEditor) container.insertBefore(newEditor, container.firstChild);
+  }
+
+  // =========================
+  // Create New Process (inline editor)
+  // =========================
+  function createNewProcessCard() {
+    const processesList = $("processesList");
+    if (!processesList) return;
+
+    if (!currentUser) { alert("You must be signed in to create a process."); return; }
+    if (editingId) { alert("Finish editing the current process (Save/Cancel) before creating a new one."); return; }
+
+    const existingNewEditor = document.querySelector('.process-card.editing[data-edit-kind="new"]');
+    if (existingNewEditor) {
+      existingNewEditor.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const ni = existingNewEditor.querySelector(".editable-name-input");
+      ni?.focus(); ni?.select();
+      return;
+    }
+
+    processesList.querySelector(".empty-state")?.remove();
+
+    const card = document.createElement("div");
+    card.className = "process-card editing";
+    card.setAttribute("data-edit-kind", "new");
+    card.addEventListener("click", (e) => e.stopPropagation());
+
+    card.innerHTML = `
+      <input type="text" class="editable-name-input" placeholder="Enter process name..." value="New Process" />
+
+      <div class="editable-form-grid">
+        <div class="editable-form-group">
+          <label class="editable-form-label">Enabled</label>
+          <select class="editable-form-select" data-field="enabled">
+            <option value="true" selected>Enabled</option>
+            <option value="false">Disabled</option>
+          </select>
+        </div>
+
+        <div class="editable-form-group">
+          <label class="editable-form-label">Input Source</label>
+          <select class="editable-form-select" data-field="inputSource">
+            <option value="">Select input source...</option>
+            <option value="googledrive">Google Drive</option>
+            <option value="onedrive">OneDrive</option>
+            <option value="gmail">Gmail</option>
+            <option value="outlook">Outlook</option>
+            <option value="upload">Upload</option>
+          </select>
+        </div>
+
+        <div class="editable-form-group hidden" data-extra="creds">
+          <label class="editable-form-label">Credentials - Username / Email</label>
+          <input class="editable-form-input" type="text" data-field="authUsername" placeholder="e.g. user@company.com" />
+          <div style="font-size: 11px; color: var(--muted); line-height: 1.35;">
+            Demo only: stores your token in <b>connections.access_token</b>. For production use OAuth.
+          </div>
+          <label class="editable-form-label" style="margin-top: 8px;">Credentials - Password / Token</label>
+          <input class="editable-form-input" type="password" data-field="authSecret" placeholder="Password / Token" />
+        </div>
+
+        <div class="editable-form-group hidden" data-extra="folder">
+          <label class="editable-form-label">Folder Name</label>
+          <input class="editable-form-input" type="text" data-field="folderName" placeholder="e.g. Invoices 2026" />
+        </div>
+
+        <div class="editable-form-group">
+          <label class="editable-form-label">Document Type</label>
+          <select class="editable-form-select" data-field="documentType">
+            <option value="">Select document type...</option>
+            <option value="invoice">Invoice</option>
+            <option value="sales_order">Sales Order</option>
+            <option value="price_list">Price List</option>
+            <option value="delivery_note">Delivery Note</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <div class="editable-form-group">
+          <label class="editable-form-label">Output Type</label>
+          <select class="editable-form-select" data-field="outputType">
+            <option value="">Select output type...</option>
+            <option value="excel">Excel</option>
+            <option value="json">JSON</option>
+            <option value="csv">CSV</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="editable-card-actions">
+        <button type="button" class="btn-outline btn-cancel">Cancel</button>
+        <button type="button" class="btn-primary btn-save">Save Process</button>
+      </div>
+    `;
+
+    processesList.insertBefore(card, processesList.firstChild);
+
+    const nameInput = card.querySelector(".editable-name-input");
+    nameInput?.focus(); nameInput?.select();
+
+    card.querySelector('[data-field="inputSource"]')?.addEventListener("change", () => {
+      applyConditionalFields(card);
+    });
+    applyConditionalFields(card);
+
+    card.querySelector(".btn-cancel")?.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      card.remove();
+      const hasEditing = hasAnyEditingCardInDOM();
+      if (processes.length === 0 && !hasEditing) renderEmptyState();
+    });
+
+    card.querySelector(".btn-save")?.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      saveNewProcess(card);
+    });
+
+    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+    async function saveNewProcess(card) {
+    if (!currentUser) { alert("You must be signed in to create a process."); return; }
+
+    const nameInput = card.querySelector(".editable-name-input");
+    const inputSourceEl = card.querySelector('[data-field="inputSource"]');
+    const documentTypeEl = card.querySelector('[data-field="documentType"]');
+    const outputTypeEl = card.querySelector('[data-field="outputType"]');
+    const enabledEl = card.querySelector('[data-field="enabled"]');
+    const saveBtn = card.querySelector(".btn-save");
+
+    const name = (nameInput?.value || "").trim() || "Untitled Process";
+    const input_source = inputSourceEl?.value || "";
+    const document_type = documentTypeEl?.value || "";
+    const output_type = outputTypeEl?.value || "";
+    const enabled = (enabledEl?.value === "true");
+
+    if (!input_source || !document_type || !output_type) {
+      alert("Please select all required fields:\n- Input Source\n- Document Type\n- Output Type");
+      return;
+    }
+
+    const extras = readExtras(card);
+    if (!validateExtras(input_source, extras)) return;
+
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Saving..."; }
+
+    try {
+      let connection_id = null;
+
+      // Connection storage is optional demo functionality. Never block process creation.
+      if (requiresCredentials(input_source)) {
+        try {
+          connection_id = await upsertConnectionForProcess(input_source, extras.credentials_user, extras.secret);
+        } catch (e) {
+          console.warn("Connection upsert failed (continuing without connection_id):", e);
+          connection_id = null;
+        }
+      }
+
+      await createProcess({
+        user_id: currentUser.id,
+        name,
+        enabled,
+        input_source,
+        document_type,
+        output_type,
+        folder_name: extras.folder_name || null,
+        credentials_user: extras.credentials_user || null,
+        connection_id: connection_id || null,
+        status: "active"
+      });
+
+      // Remove editor card + reload from DB so the UI is always correct
+      card.remove();
+      await loadProcessesFromSupabase();
+    } catch (err) {
+      console.error("Error saving process:", err);
+      alert((err && err.message) ? err.message : "Error saving process. Check console for details.");
+    } finally {
+      if (saveBtn && document.body.contains(saveBtn)) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save Process";
+      }
+    }
+  }
+
+  // =========================
+  // Init
+  // =========================
+  function init() {
+    $("btnCreateProcess")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      createNewProcessCard();
+    });
+
+    // Modal wiring
+    $("btnConfirmClose")?.addEventListener("click", () => { pendingDeleteId = null; closeConfirmModal(); });
+    $("btnConfirmNo")?.addEventListener("click", () => { pendingDeleteId = null; closeConfirmModal(); });
+    $("btnConfirmYes")?.addEventListener("click", () => deleteProcessConfirmed());
+
+    $("confirmBackdrop")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "confirmBackdrop") {
+        pendingDeleteId = null;
+        closeConfirmModal();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        const backdrop = $("confirmBackdrop");
+        if (backdrop && backdrop.classList.contains("open")) {
+          pendingDeleteId = null;
+          closeConfirmModal();
+        }
+      }
+    });
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      currentUser = session?.user || null;
+      loadProcessesFromSupabase();
+    });
+
+    loadProcessesFromSupabase();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
